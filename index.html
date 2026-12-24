@@ -73,6 +73,10 @@ textarea{flex:1;min-width:0;font:inherit;color:inherit;background:var(--t1);bord
 .goal button+button{min-width:48px;border:0;background:none}
 [hidden]{display:none!important}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f1eb9d">
 </head>
 <body class="home">
 <main>
@@ -119,6 +123,10 @@ textarea{flex:1;min-width:0;font:inherit;color:inherit;background:var(--t1);bord
 <button id="showb" aria-expanded="false" style="width:100%;margin-top:8px;font-weight:700">Посмотреть супербонус</button>
 <div id="bonus" hidden></div>
 </section>
+<p style="margin-top:12px"><button id="bsave" style="padding:0 16px">Сохранить копию</button> <button id="bload" style="padding:0 16px">Восстановить</button></p>
+<input id="bfile" type="file" accept=".json,application/json" hidden>
+<p><button id="bok" style="padding:0 16px" hidden>Заменить всё данными из копии?</button></p>
+<p id="bmsg" role="status" style="background:var(--card);border-radius:12px"></p>
 </main>
 <script>
 const $=id=>document.getElementById(id), rub=n=>n.toLocaleString('ru-RU')+' ₽';
@@ -257,6 +265,7 @@ $('name').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
 for(const n of [1,2,3,4,5])$('n'+n).onclick=()=>{for(const i of [1,2,3,4,5]){$('s'+i).hidden=i!==n;$('n'+i).className=i===n?'on':''}document.body.classList.toggle('home',n===3);draw()};
 
 function local(){
+  state.habits={list:[{"id": 1, "name": "Проснуться", "days": []}, {"id": 2, "name": "Заправить постель", "days": []}, {"id": 3, "name": "Почистить зубы", "days": []}, {"id": 5, "name": "Приготовить чай", "days": []}, {"id": 6, "name": "20 минут наедине с собой", "days": []}, {"id": 7, "name": "Медитация 40 минут", "days": []}, {"id": 4, "name": "Душ", "days": []}, {"id": 10, "name": "Пробежка и скакалка", "days": []}, {"id": 8, "name": "Заполнить тетради", "days": []}, {"id": 9, "name": "Составить список дел на день", "days": []}, {"id": 11, "name": "Рисовать", "days": []}, {"id": 12, "name": "Уборка 30 минут", "days": [], "opt": true}, {"id": 13, "name": "Саморазвитие 2 часа", "days": [], "opt": true}, {"id": 14, "name": "Уроки 2 часа", "days": [], "opt": true}, {"id": 15, "name": "Вязать 2 часа", "days": [], "opt": true}, {"id": 16, "name": "Алмазная мозаика 2 часа", "days": [], "opt": true}, {"id": 17, "name": "Термоленд", "days": [], "opt": true}, {"id": 18, "name": "Читать 30 минут", "days": []}, {"id": 19, "name": "Лечь спать в 22:00", "days": []}, {"id": 20, "name": "работать в клоде", "days": [], "opt": true}]};
   for(const k in state){try{const v=JSON.parse(localStorage.getItem(k));if(v)state[k]=v}catch(e){}
     ready[k]=true;save[k]=()=>{try{localStorage.setItem(k,JSON.stringify(state[k]))}catch(e){$('status').textContent='Не получилось сохранить на этом устройстве.'}}}
   $('status').textContent='Отметки сохраняются только на этом устройстве.';draw();
@@ -283,6 +292,18 @@ async function start(){
   }catch(e){clearTimeout(slow);$('status').textContent='Не удалось загрузить отметки. Откройте приложение заново.'}
 }document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 let today=key(new Date());setInterval(()=>{if(key(new Date())!==today){today=key(new Date());draw()}},60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+$('bsave').onclick=async()=>{const name='monstrik-kopiya-'+key(new Date())+'.json',file=new File([JSON.stringify(state)],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()}
+    $('bmsg').textContent='Копия готова. Проверьте, что файл сохранился.'}catch(e){$('bmsg').textContent='Копия не сохранена.'}};
+let copy;
+$('bload').onclick=()=>$('bfile').click();
+$('bfile').onchange=async()=>{copy=null;$('bok').hidden=true;try{const d=JSON.parse(await $('bfile').files[0].text());
+    if(!Array.isArray(d.habits.list)||!Array.isArray(d.piggy.paid))throw 0;copy=d;$('bok').hidden=false;$('bmsg').textContent=''}
+  catch(e){$('bmsg').textContent='Это не похоже на файл копии.'}$('bfile').value=''};
+$('bok').onclick=()=>{try{for(const k in state)if(copy[k])localStorage.setItem(k,JSON.stringify(copy[k]));location.reload()}catch(e){$('bmsg').textContent='Не получилось восстановить.'}};
 start();
 </script>
 </body>
